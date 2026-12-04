@@ -20,13 +20,15 @@ const setup = () => {
         screen,
     };
 };
-const update = () => {
-    //
-};
+
+const update = () => {};
+
 const draw = (world) => {
     r.BeginDrawing();
     r.ClearBackground(r.BLACK);
+
     r.DrawRectangle(10, 10, 100, 100, r.WHITE);
+
     r.EndDrawing();
 };
 const teardown = () => {
