@@ -35,7 +35,7 @@ const drawVisualizer = function (
 
 const keys = () => {
     r.DrawText(
-        "Instructions\n[SPACE] : Pause\nFirst Song\n[Q] : Previous\n[W] : Next\n[A] : Decrease\n[D] : Increase\nSecond Song\n[O] : Previous\n[P] : Next\n[J] : Decrease\n[L] : Increase",
+        "Instructions\n[SPACE] : Pause\nFirst Song\n[Q] : Previous\n[W] : Next\n[A] : Decrease\n[D] : Increase\n[Z] : Move -10 sec\n[C] : Move +10 sec\nSecond Song\n[O] : Previous\n[P] : Next\n[J] : Decrease\n[L] : Increase\n[M] : Move +10 sec\n[B] : Move -10 sec",
         1500,
         600,
         23,

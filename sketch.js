@@ -135,9 +135,9 @@ const handleSecondSong = (musics, world, nextSong, time, songB) => {
     }
 };
 
-const jumpToNextPosition = (song) => {
+const jumpToNextPosition = (song, direction) => {
     console.log(r.GetMusicTimePlayed(song));
-    r.SeekMusicStream(song, r.GetMusicTimePlayed(song) + 10);
+    r.SeekMusicStream(song, r.GetMusicTimePlayed(song) + direction);
 };
 
 const update = (world) => {
@@ -164,10 +164,16 @@ const update = (world) => {
     }
 
     if (r.IsKeyPressed(r.KEY_C)) {
-        jumpToNextPosition(song1);
+        jumpToNextPosition(song1, 10);
+    }
+    if (r.IsKeyPressed(r.KEY_Z)) {
+        jumpToNextPosition(song1, -10);
     }
     if (r.IsKeyPressed(r.KEY_B)) {
-        jumpToNextPosition(song2);
+        jumpToNextPosition(song2, -10);
+    }
+    if (r.IsKeyPressed(r.KEY_M)) {
+        jumpToNextPosition(song2, 10);
     }
 
     world.time += 1 / screen.fps;
