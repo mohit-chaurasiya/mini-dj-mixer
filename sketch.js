@@ -1,7 +1,7 @@
 const r = require("raylib");
 const config = require("./config");
 
-const { drawVisualizer, keys } = require("./visulal");
+const { drawVisualizer, keys, drawCrossfader } = require("./visulal");
 
 const running = () => {
     return !r.WindowShouldClose();
@@ -28,8 +28,6 @@ const createParticles = () => {
             velocity: 0.5,
         });
     }
-
-    console.log(particles);
 
     return particles;
 };
@@ -72,10 +70,10 @@ const setup = () => {
     const screen = config.screen();
     const musics = config.musics;
 
-    let current = 0;
+    const current = 0;
     const next = 1;
 
-    let particles = createParticles();
+    const particles = createParticles();
 
     initializeWindow(screen);
 
@@ -85,9 +83,6 @@ const setup = () => {
     r.PlayMusicStream(song1);
     r.PlayMusicStream(song2);
 
-    let isPause = false;
-    let crossFader = 0.5;
-
     return {
         musics,
         time: 0,
@@ -96,7 +91,7 @@ const setup = () => {
         next,
         song1,
         song2,
-        crossFader,
+        crossFader: 0.5,
         currentSong: {
             volume: 0.5,
         },
@@ -105,7 +100,7 @@ const setup = () => {
             volume: 0.5,
         },
 
-        isPause,
+        isPaused: false,
         particles,
     };
 };
@@ -158,15 +153,18 @@ const update = (world) => {
         world.crossFader -= time;
     }
 
-    world.particles.forEach((particle) => {
-        particle.x += 0.2;
-    });
+    if (!world.isPaused) {
+        world.particles.forEach((particle) => {
+            particle.x += 0.2;
+            particle.y += 0.2;
+        });
+    }
 
     world.time += 1 / screen.fps;
 
     console.log(world.time);
 
-    if (Math.floor(world.time) % 3 === 0) {
+    if (Math.floor(world.time) % 3 === 0 && !world.isPaused) {
         world.particles = createParticles();
     }
 
@@ -184,8 +182,8 @@ const update = (world) => {
     r.SetMusicVolume(song2, finalVolumeB);
 
     if (r.IsKeyPressed(r.KEY_SPACE)) {
-        world.isPause = !world.isPause;
-        if (world.isPause) {
+        world.isPaused = !world.isPaused;
+        if (world.isPaused) {
             r.PauseMusicStream(song1);
             r.PauseMusicStream(song2);
         } else {
@@ -196,12 +194,35 @@ const update = (world) => {
 };
 
 const draw = (world) => {
+    const { currentSong, nextSong } = world;
     r.BeginDrawing();
     r.ClearBackground(r.BLACK);
 
     spreadParticles(world.particles);
-    drawVisualizer(100, 450, 15, 0);
-    drawVisualizer(100, 900, 15, 2);
+
+    drawVisualizer(100, 450, 15, 0, world.isPaused);
+    drawVisualizer(100, 900, 15, 2, world.isPaused);
+    drawCrossfader(world.crossFader);
+
+    r.DrawText(
+        "Volume A: " + Math.round(currentSong.volume * 100) + "%",
+        1000,
+        350,
+        18,
+        r.SKYBLUE,
+    );
+    r.DrawRectangle(1000, 325, 180, 12, r.DARKGRAY);
+    r.DrawRectangle(1000, 325, 180 * currentSong.volume, 12, r.SKYBLUE);
+
+    r.DrawText(
+        "Volume B: " + Math.round(nextSong.volume * 100) + "%",
+        1000,
+        750,
+        18,
+        r.PINK,
+    );
+    r.DrawRectangle(1000, 725, 180, 12, r.DARKGRAY);
+    r.DrawRectangle(1000, 725, 180 * nextSong.volume, 12, r.PINK);
     keys();
 
     r.EndDrawing();

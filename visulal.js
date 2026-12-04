@@ -1,13 +1,23 @@
 const r = require("raylib");
 let time = 0;
 
-const drawVisualizer = function (startX, baseY, barCount, animationOffset) {
+const drawVisualizer = function (
+    startX,
+    baseY,
+    barCount,
+    animationOffset,
+    isPaused,
+) {
     const barWidth = 45;
     const gap = 15;
     time += r.GetFrameTime();
 
+    if (isPaused) {
+        time = r.GetFrameTime();
+    }
+
     for (let i = 0; i < barCount; i++) {
-        const wave = Math.sin(time * 5 + i * 0.3 + animationOffset);
+        const wave = Math.sin(time * 1 + i * 0.3 + animationOffset);
         const height = 190 + Math.abs(wave) * 150;
 
         const x = startX + i * (barWidth + gap);
@@ -33,7 +43,41 @@ const keys = () => {
     );
 };
 
+const drawCrossfader = (crossfader) => {
+    const startX = 1000;
+    const endX = 1330;
+    const sliderY = 500;
+
+    const sliderWidth = endX - startX;
+
+    r.DrawRectangle(startX, sliderY - 4, sliderWidth, 8, r.DARKGRAY);
+
+    r.DrawLine(
+        startX + sliderWidth / 2,
+        sliderY - 12,
+        startX + sliderWidth / 2,
+        sliderY + 12,
+        r.GRAY,
+    );
+
+    const knobX = startX + sliderWidth * crossfader;
+
+    r.DrawCircle(knobX, sliderY, 10, r.WHITE);
+
+    r.DrawText("A", startX, 510, 16, r.SKYBLUE);
+    r.DrawText("B", endX - 10, 510, 16, r.PINK);
+
+    r.DrawText(
+        "Crossfader: " + Math.round(crossfader * 100) + "%",
+        startX + sliderWidth / 4,
+        520,
+        18,
+        r.WHITE,
+    );
+};
+
 module.exports = {
     drawVisualizer,
     keys,
+    drawCrossfader,
 };
