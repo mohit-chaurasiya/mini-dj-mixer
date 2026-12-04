@@ -1,6 +1,8 @@
 const r = require("raylib");
 const config = require("./config");
 
+const { drawVisualizer, keys } = require("./visulal");
+
 const running = () => {
     return !r.WindowShouldClose();
 };
@@ -13,17 +15,46 @@ const initializeWindow = ({ width, height, fps, title }) => {
     r.SetTargetFPS(fps);
 };
 
-const changeSongA = (world, directon, song1, musics) => {
+const createParticles = () => {
+    const colors = [r.PINK, r.PURPLE, r.SKYBLUE, r.YELLOW, r.ORANGE, r.LIME];
+    const particles = [];
+
+    for (let i = 0; i < 1000; i++) {
+        particles.push({
+            x: Math.random() * 1800,
+            y: Math.random() * 1400,
+            radius: r.GetRandomValue(1, 2),
+            color: colors[r.GetRandomValue(0, colors.length - 1)],
+            velocity: 0.5,
+        });
+    }
+
+    console.log(particles);
+
+    return particles;
+};
+
+const spreadParticles = (particles) => {
+    particles.forEach((particle) => {
+        r.DrawCircle(particle.x, particle.y, particle.radius, particle.color);
+    });
+};
+
+const changeSongA = (world, directon, song1, musics, currentSong) => {
     r.StopMusicStream(song1);
     r.UnloadMusicStream(song1);
 
     world.current = (world.current + directon) % musics.length;
     world.song1 = r.LoadMusicStream(musics.at(world.current).path);
+    const outputVolume = currentSong.volume * (1 - world.crossFader);
+    console.log(outputVolume);
+
+    r.SetMusicVolume(world.song1, outputVolume);
 
     r.PlayMusicStream(world.song1);
 };
 
-const changeSongB = (world, directon, song, musics) => {
+const changeSongB = (world, directon, song, musics, nextSong) => {
     r.StopMusicStream(song);
     r.UnloadMusicStream(song);
 
@@ -31,6 +62,10 @@ const changeSongB = (world, directon, song, musics) => {
     world.song2 = r.LoadMusicStream(musics.at(world.next).path);
 
     r.PlayMusicStream(world.song2);
+    const outputVolume = nextSong.volume * world.crossFader;
+    console.log(outputVolume);
+
+    r.SetMusicVolume(world.song2, outputVolume);
 };
 
 const setup = () => {
@@ -39,6 +74,8 @@ const setup = () => {
 
     let current = 0;
     const next = 1;
+
+    let particles = createParticles();
 
     initializeWindow(screen);
 
@@ -49,14 +86,17 @@ const setup = () => {
     r.PlayMusicStream(song2);
 
     let isPause = false;
+    let crossFader = 0.5;
 
     return {
         musics,
+        time: 0,
         screen,
         current,
         next,
         song1,
         song2,
+        crossFader,
         currentSong: {
             volume: 0.5,
         },
@@ -66,15 +106,16 @@ const setup = () => {
         },
 
         isPause,
+        particles,
     };
 };
 
 const handleFirstSong = (musics, world, currentSong, time, songA) => {
     if (r.IsKeyPressed(r.KEY_Q)) {
-        changeSongA(world, -1, songA, musics);
+        changeSongA(world, -1, songA, musics, currentSong);
     }
     if (r.IsKeyPressed(r.KEY_W)) {
-        changeSongA(world, 1, songA, musics);
+        changeSongA(world, 1, songA, musics, currentSong);
     }
 
     if (r.IsKeyPressed(r.KEY_A)) {
@@ -87,10 +128,10 @@ const handleFirstSong = (musics, world, currentSong, time, songA) => {
 
 const handleSecondSong = (musics, world, nextSong, time, songB) => {
     if (r.IsKeyPressed(r.KEY_O)) {
-        changeSongB(world, -1, songB, musics);
+        changeSongB(world, -1, songB, musics, nextSong);
     }
     if (r.IsKeyPressed(r.KEY_P)) {
-        changeSongB(world, 1, songB, musics);
+        changeSongB(world, 1, songB, musics, nextSong);
     }
 
     if (r.IsKeyPressed(r.KEY_J)) {
@@ -102,18 +143,45 @@ const handleSecondSong = (musics, world, nextSong, time, songB) => {
 };
 
 const update = (world) => {
-    const { musics, song1, song2, currentSong, nextSong } = world;
+    const { screen, musics, song1, song2, currentSong, nextSong } = world;
 
     const time = r.GetFrameTime();
 
     handleFirstSong(musics, world, currentSong, time, song1);
     handleSecondSong(musics, world, nextSong, time, song2);
 
+    if (r.IsKeyDown(r.KEY_LEFT)) {
+        world.crossFader += time;
+    }
+
+    if (r.IsKeyDown(r.KEY_RIGHT)) {
+        world.crossFader -= time;
+    }
+
+    world.particles.forEach((particle) => {
+        particle.x += 0.2;
+    });
+
+    world.time += 1 / screen.fps;
+
+    console.log(world.time);
+
+    if (Math.floor(world.time) % 3 === 0) {
+        world.particles = createParticles();
+    }
+
+    currentSong.volume = Math.max(0, Math.min(1, currentSong.volume));
+    nextSong.volume = Math.max(0, Math.min(1, nextSong.volume));
+    world.crossFader = Math.max(0, Math.min(1, world.crossFader));
+
+    const finalVolumeA = currentSong.volume * (1 - world.crossFader);
+    const finalVolumeB = nextSong.volume * world.crossFader;
+
     r.UpdateMusicStream(song1);
     r.UpdateMusicStream(song2);
 
-    r.SetMusicVolume(song1, currentSong.volume);
-    r.SetMusicVolume(song2, nextSong.volume);
+    r.SetMusicVolume(song1, finalVolumeA);
+    r.SetMusicVolume(song2, finalVolumeB);
 
     if (r.IsKeyPressed(r.KEY_SPACE)) {
         world.isPause = !world.isPause;
@@ -131,7 +199,10 @@ const draw = (world) => {
     r.BeginDrawing();
     r.ClearBackground(r.BLACK);
 
-    r.DrawRectangle(10, 10, 100, 100, r.WHITE);
+    spreadParticles(world.particles);
+    drawVisualizer(100, 450, 15, 0);
+    drawVisualizer(100, 900, 15, 2);
+    keys();
 
     r.EndDrawing();
 };

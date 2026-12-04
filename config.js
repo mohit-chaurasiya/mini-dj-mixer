@@ -1,7 +1,9 @@
+const r = require("raylib");
+
 const screen = () => {
     return {
-        height: 700,
-        width: 800,
+        height: r.GetScreenHeight(),
+        width: r.GetScreenWidth(),
         fps: 60,
         title: "Mini DJ",
     };
