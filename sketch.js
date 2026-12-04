@@ -45,7 +45,6 @@ const changeSongA = (world, directon, song1, musics, currentSong) => {
     world.current = (world.current + directon) % musics.length;
     world.song1 = r.LoadMusicStream(musics.at(world.current).path);
     const outputVolume = currentSong.volume * (1 - world.crossFader);
-    console.log(outputVolume);
 
     r.SetMusicVolume(world.song1, outputVolume);
 
@@ -61,7 +60,6 @@ const changeSongB = (world, directon, song, musics, nextSong) => {
 
     r.PlayMusicStream(world.song2);
     const outputVolume = nextSong.volume * world.crossFader;
-    console.log(outputVolume);
 
     r.SetMusicVolume(world.song2, outputVolume);
 };
@@ -137,6 +135,11 @@ const handleSecondSong = (musics, world, nextSong, time, songB) => {
     }
 };
 
+const jumpToNextPosition = (song) => {
+    console.log(r.GetMusicTimePlayed(song));
+    r.SeekMusicStream(song, r.GetMusicTimePlayed(song) + 10);
+};
+
 const update = (world) => {
     const { screen, musics, song1, song2, currentSong, nextSong } = world;
 
@@ -160,9 +163,14 @@ const update = (world) => {
         });
     }
 
-    world.time += 1 / screen.fps;
+    if (r.IsKeyPressed(r.KEY_C)) {
+        jumpToNextPosition(song1);
+    }
+    if (r.IsKeyPressed(r.KEY_B)) {
+        jumpToNextPosition(song2);
+    }
 
-    console.log(world.time);
+    world.time += 1 / screen.fps;
 
     if (Math.floor(world.time) % 3 === 0 && !world.isPaused) {
         world.particles = createParticles();
@@ -194,21 +202,38 @@ const update = (world) => {
 };
 
 const draw = (world) => {
-    const { currentSong, nextSong } = world;
+    const { currentSong, nextSong, musics } = world;
+
     r.BeginDrawing();
     r.ClearBackground(r.BLACK);
 
     spreadParticles(world.particles);
 
-    drawVisualizer(100, 450, 15, 0, world.isPaused);
-    drawVisualizer(100, 900, 15, 2, world.isPaused);
+    drawVisualizer(100, 400, 15, 0, world.isPaused);
+    drawVisualizer(100, 1000, 15, 2, world.isPaused);
     drawCrossfader(world.crossFader);
+
+    r.DrawText(
+        `${musics.at(world.current).name} x ${musics.at(world.next).name}`,
+        325,
+        500,
+        50,
+        r.WHITE,
+    );
 
     r.DrawText(
         "Volume A: " + Math.round(currentSong.volume * 100) + "%",
         1000,
         350,
         18,
+        r.SKYBLUE,
+    );
+
+    r.DrawText(
+        "Song A: " + Math.round(r.GetMusicTimePlayed(world.song1)),
+        1000,
+        375,
+        24,
         r.SKYBLUE,
     );
     r.DrawRectangle(1000, 325, 180, 12, r.DARKGRAY);
@@ -223,6 +248,14 @@ const draw = (world) => {
     );
     r.DrawRectangle(1000, 725, 180, 12, r.DARKGRAY);
     r.DrawRectangle(1000, 725, 180 * nextSong.volume, 12, r.PINK);
+    r.DrawText(
+        "Song B: " + Math.round(r.GetMusicTimePlayed(world.song2)),
+        1000,
+        775,
+        24,
+        r.PINK,
+    );
+
     keys();
 
     r.EndDrawing();

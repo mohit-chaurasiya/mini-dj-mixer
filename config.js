@@ -10,12 +10,12 @@ const screen = () => {
 };
 
 const musics = [
-    { name: "believer", path: "./assets/believer.mp3" },
-    { name: "faded", path: "./assets/faded.mp3" },
-    { name: "iwasneverther", path: "./assets/iwasneverthere.mp3" },
-    { name: "onekiss", path: "./assets/onekiss.mp3" },
-    { name: "nainowalene", path: "./assets/nainowalene.mp3" },
-    { name: "people", path: "./assets/people.mp3" },
+    { name: "Believer", path: "./assets/believer.mp3" },
+    { name: "Faded", path: "./assets/faded.mp3" },
+    { name: "I was never there", path: "./assets/iwasneverthere.mp3" },
+    { name: "Onekiss", path: "./assets/onekiss.mp3" },
+    { name: "Naino wale ne", path: "./assets/nainowalene.mp3" },
+    { name: "People", path: "./assets/people.mp3" },
 ];
 
 module.exports = {
