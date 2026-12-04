@@ -149,11 +149,11 @@ const update = (world) => {
     handleSecondSong(musics, world, nextSong, time, song2);
 
     if (r.IsKeyDown(r.KEY_LEFT)) {
-        world.crossFader += time;
+        world.crossFader -= time;
     }
 
     if (r.IsKeyDown(r.KEY_RIGHT)) {
-        world.crossFader -= time;
+        world.crossFader += time;
     }
 
     if (!world.isPaused) {
@@ -221,9 +221,9 @@ const draw = (world) => {
 
     r.DrawText(
         `${musics.at(world.current).name} x ${musics.at(world.next).name}`,
-        325,
+        300,
         500,
-        50,
+        36,
         r.WHITE,
     );
 
@@ -236,7 +236,7 @@ const draw = (world) => {
     );
 
     r.DrawText(
-        "Song A: " + Math.round(r.GetMusicTimePlayed(world.song1)),
+        `Song A: ${Math.round(r.GetMusicTimePlayed(world.song1))} / ${Math.round(r.GetMusicTimeLength(world.song1))} sec `,
         1000,
         375,
         24,
@@ -255,7 +255,8 @@ const draw = (world) => {
     r.DrawRectangle(1000, 725, 180, 12, r.DARKGRAY);
     r.DrawRectangle(1000, 725, 180 * nextSong.volume, 12, r.PINK);
     r.DrawText(
-        "Song B: " + Math.round(r.GetMusicTimePlayed(world.song2)),
+        `Song B: ${Math.round(r.GetMusicTimePlayed(world.song2))} / ${Math.round(r.GetMusicTimeLength(world.song2))}  sec `,
+
         1000,
         775,
         24,
