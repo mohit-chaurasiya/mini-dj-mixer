@@ -13,37 +13,55 @@ const initializeWindow = ({ width, height, fps, title }) => {
     r.SetTargetFPS(fps);
 };
 
+const changeSongA = (world, directon, song1, musics) => {
+    r.StopMusicStream(song1);
+    r.UnloadMusicStream(song1);
+
+    world.current = (world.current + directon) % musics.length;
+    world.song1 = r.LoadMusicStream(musics.at(world.current).path);
+
+    r.PlayMusicStream(world.song1);
+};
+
+const changeSongB = (world, directon, song, musics) => {
+    r.StopMusicStream(song);
+    r.UnloadMusicStream(song);
+
+    world.next = (world.next + directon) % musics.length;
+    world.song2 = r.LoadMusicStream(musics.at(world.next).path);
+
+    r.PlayMusicStream(world.song2);
+};
+
 const setup = () => {
     const screen = config.screen();
     const musics = config.musics;
 
-    const current = 0;
+    let current = 0;
     const next = 1;
 
     initializeWindow(screen);
 
-    const song1 = r.LoadMusicStream("./assets/believer.mp3");
-    const song2 = r.LoadMusicStream(musics[next].path);
-
-    let isPause = false;
-
-    console.log("in", song1);
+    const song1 = r.LoadMusicStream(musics.at(current).path);
+    const song2 = r.LoadMusicStream(musics.at(next).path);
 
     r.PlayMusicStream(song1);
     r.PlayMusicStream(song2);
-    return {
-        screen,
 
-        songs: {
-            song1,
-            song2,
-        },
+    let isPause = false;
+
+    return {
+        musics,
+        screen,
+        current,
+        next,
+        song1,
+        song2,
         currentSong: {
-            current,
-            volume: 0.1,
+            volume: 0.5,
         },
         nextSong: {
-            current,
+            next,
             volume: 0.5,
         },
 
@@ -51,16 +69,28 @@ const setup = () => {
     };
 };
 
-const update = (world) => {
-    const { songs, currentSong, nextSong } = world;
-    const { song1, song2 } = songs;
+const handleFirstSong = (musics, world, currentSong, time, songA) => {
+    if (r.IsKeyPressed(r.KEY_Q)) {
+        changeSongA(world, -1, songA, musics);
+    }
+    if (r.IsKeyPressed(r.KEY_W)) {
+        changeSongA(world, 1, songA, musics);
+    }
 
-    const time = r.GetFrameTime();
     if (r.IsKeyPressed(r.KEY_A)) {
         currentSong.volume -= Math.abs(time);
     }
     if (r.IsKeyPressed(r.KEY_D)) {
         currentSong.volume += Math.abs(time);
+    }
+};
+
+const handleSecondSong = (musics, world, nextSong, time, songB) => {
+    if (r.IsKeyPressed(r.KEY_O)) {
+        changeSongB(world, -1, songB, musics);
+    }
+    if (r.IsKeyPressed(r.KEY_P)) {
+        changeSongB(world, 1, songB, musics);
     }
 
     if (r.IsKeyPressed(r.KEY_J)) {
@@ -69,6 +99,15 @@ const update = (world) => {
     if (r.IsKeyPressed(r.KEY_L)) {
         nextSong.volume += Math.abs(time);
     }
+};
+
+const update = (world) => {
+    const { musics, song1, song2, currentSong, nextSong } = world;
+
+    const time = r.GetFrameTime();
+
+    handleFirstSong(musics, world, currentSong, time, song1);
+    handleSecondSong(musics, world, nextSong, time, song2);
 
     r.UpdateMusicStream(song1);
     r.UpdateMusicStream(song2);
