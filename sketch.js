@@ -13,11 +13,21 @@ const initializeWindow = ({ width, height, fps, title }) => {
 
 const setup = () => {
     const screen = config.screen();
+    const musics = config.musics;
 
+    const current = 0;
+    const next = 1;
     initializeWindow(screen);
+    const song1 = r.LoadMusicStream(musics[current].path);
+    const song2 = r.LoadMusicStream(musics[next].path);
 
     return {
         screen,
+
+        songs: {
+            song1,
+            song2,
+        },
     };
 };
 

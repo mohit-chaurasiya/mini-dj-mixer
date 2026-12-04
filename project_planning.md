@@ -7,7 +7,7 @@
 
 ## Implementation Plan
 
-- [ ] **Load the two music files**
+- ✅ **Load the two music files**
     - Use `r.LoadMusicStream()` to load both music files.
     - Pass the music file paths using an array of objects.
 
