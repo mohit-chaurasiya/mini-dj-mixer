@@ -10,6 +10,7 @@ const screen = () => {
 };
 
 const musics = [
+    { name: "Zing Zing Zingat", path: "./assets/zingzing.mp3" },
     { name: "Believer", path: "./assets/believer.mp3" },
     { name: "Faded", path: "./assets/faded.mp3" },
     { name: "Onekiss", path: "./assets/onekiss.mp3" },

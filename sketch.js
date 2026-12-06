@@ -136,7 +136,6 @@ const handleSecondSong = (musics, world, nextSong, time, songB) => {
 };
 
 const jumpToNextPosition = (song, direction) => {
-    console.log(r.GetMusicTimePlayed(song));
     r.SeekMusicStream(song, r.GetMusicTimePlayed(song) + direction);
 };
 
@@ -178,7 +177,7 @@ const update = (world) => {
 
     world.time += 1 / screen.fps;
 
-    if (Math.floor(world.time) % 3 === 0 && !world.isPaused) {
+    if (Math.floor(world.time) % 5 === 0 && !world.isPaused) {
         world.particles = createParticles();
     }
 
@@ -268,7 +267,9 @@ const draw = (world) => {
     r.EndDrawing();
 };
 const teardown = () => {
-    return r.CloseWindow();
+    r.CloseWindow();
+    r.StopMusicStream(song);
+    r.UnloadMusicStream(song);
 };
 
 module.exports = {
