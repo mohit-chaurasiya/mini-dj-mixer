@@ -76,8 +76,33 @@ const drawCrossfader = (crossfader) => {
     );
 };
 
+const createParticles = () => {
+    const colors = [r.PINK, r.PURPLE, r.SKYBLUE, r.YELLOW, r.ORANGE, r.LIME];
+    const particles = [];
+
+    for (let i = 0; i < 1000; i++) {
+        particles.push({
+            x: Math.random() * 1800,
+            y: Math.random() * 1400,
+            radius: r.GetRandomValue(1, 2),
+            color: colors[r.GetRandomValue(0, colors.length - 1)],
+            velocity: 0.5,
+        });
+    }
+
+    return particles;
+};
+
+const drawParticles = (particles) => {
+    particles.forEach((particle) => {
+        r.DrawCircle(particle.x, particle.y, particle.radius, particle.color);
+    });
+};
+
 module.exports = {
     drawVisualizer,
     keys,
     drawCrossfader,
+    createParticles,
+    drawParticles,
 };

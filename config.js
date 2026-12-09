@@ -18,7 +18,23 @@ const musics = [
     { name: "People", path: "./assets/people.mp3" },
 ];
 
+const leftSongControllers = {
+    previous: r.KEY_Q,
+    next: r.KEY_W,
+    volumeUp: r.KEY_A,
+    volumeDown: r.KEY_D,
+};
+
+const rightSongControllers = {
+    previous: r.KEY_O,
+    next: r.KEY_P,
+    volumeUp: r.KEY_J,
+    volumeDown: r.KEY_L,
+};
+
 module.exports = {
     screen,
     musics,
+    leftSongControllers,
+    rightSongControllers,
 };

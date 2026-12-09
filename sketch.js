@@ -1,7 +1,13 @@
 const r = require("raylib");
 const config = require("./config");
 
-const { drawVisualizer, keys, drawCrossfader } = require("./visulal");
+const {
+    createParticles,
+    drawParticles,
+    drawVisualizer,
+    keys,
+    drawCrossfader,
+} = require("./visual");
 
 const running = () => {
     return !r.WindowShouldClose();
@@ -15,86 +21,63 @@ const initializeWindow = ({ width, height, fps, title }) => {
     r.SetTargetFPS(fps);
 };
 
-const createParticles = () => {
-    const colors = [r.PINK, r.PURPLE, r.SKYBLUE, r.YELLOW, r.ORANGE, r.LIME];
-    const particles = [];
+const changeSongA = (world, directon, leftSong, musics, currentSong) => {
+    r.StopMusicStream(leftSong);
+    r.UnloadMusicStream(leftSong);
 
-    for (let i = 0; i < 1000; i++) {
-        particles.push({
-            x: Math.random() * 1800,
-            y: Math.random() * 1400,
-            radius: r.GetRandomValue(1, 2),
-            color: colors[r.GetRandomValue(0, colors.length - 1)],
-            velocity: 0.5,
-        });
-    }
-
-    return particles;
-};
-
-const spreadParticles = (particles) => {
-    particles.forEach((particle) => {
-        r.DrawCircle(particle.x, particle.y, particle.radius, particle.color);
-    });
-};
-
-const changeSongA = (world, directon, song1, musics, currentSong) => {
-    r.StopMusicStream(song1);
-    r.UnloadMusicStream(song1);
-
-    world.current = (world.current + directon) % musics.length;
-    world.song1 = r.LoadMusicStream(musics.at(world.current).path);
+    world.leftSongIndex = (world.leftSongIndex + directon) % musics.length;
+    world.leftSong = r.LoadMusicStream(musics.at(world.leftSongIndex).path);
     const outputVolume = currentSong.volume * (1 - world.crossFader);
 
-    r.SetMusicVolume(world.song1, outputVolume);
+    r.SetMusicVolume(world.leftSong, outputVolume);
 
-    r.PlayMusicStream(world.song1);
+    r.PlayMusicStream(world.leftSong);
 };
 
 const changeSongB = (world, directon, song, musics, nextSong) => {
     r.StopMusicStream(song);
     r.UnloadMusicStream(song);
 
-    world.next = (world.next + directon) % musics.length;
-    world.song2 = r.LoadMusicStream(musics.at(world.next).path);
+    world.rightSongIndex = (world.rightSongIndex + directon) % musics.length;
+    world.rightSong = r.LoadMusicStream(musics.at(world.rightSongIndex).path);
 
-    r.PlayMusicStream(world.song2);
+    r.PlayMusicStream(world.rightSong);
     const outputVolume = nextSong.volume * world.crossFader;
 
-    r.SetMusicVolume(world.song2, outputVolume);
+    r.SetMusicVolume(world.rightSong, outputVolume);
 };
 
 const setup = () => {
     const screen = config.screen();
     const musics = config.musics;
 
-    const current = 0;
-    const next = 1;
+    const leftSongIndex = 0;
+    const rightSongIndex = 1;
 
     const particles = createParticles();
 
     initializeWindow(screen);
 
-    const song1 = r.LoadMusicStream(musics.at(current).path);
-    const song2 = r.LoadMusicStream(musics.at(next).path);
+    const leftSong = r.LoadMusicStream(musics.at(leftSongIndex).path);
+    const rightSong = r.LoadMusicStream(musics.at(rightSongIndex).path);
 
-    r.PlayMusicStream(song1);
-    r.PlayMusicStream(song2);
+    r.PlayMusicStream(leftSong);
+    r.PlayMusicStream(rightSong);
 
     return {
         musics,
         time: 0,
         screen,
-        current,
-        next,
-        song1,
-        song2,
+        leftSong,
+        rightSong,
+        leftSongIndex,
+        rightSongIndex,
         crossFader: 0.5,
         currentSong: {
             volume: 0.5,
         },
         nextSong: {
-            next,
+            rightSongIndex,
             volume: 0.5,
         },
 
@@ -103,35 +86,27 @@ const setup = () => {
     };
 };
 
-const handleFirstSong = (musics, world, currentSong, time, songA) => {
-    if (r.IsKeyPressed(r.KEY_Q)) {
-        changeSongA(world, -1, songA, musics, currentSong);
+const handleSong = (
+    changeSong,
+    musics,
+    world,
+    songIndex,
+    controller,
+    time,
+    song,
+) => {
+    if (r.IsKeyPressed(controller.previous)) {
+        changeSong(world, -1, song, musics, songIndex);
     }
-    if (r.IsKeyPressed(r.KEY_W)) {
-        changeSongA(world, 1, songA, musics, currentSong);
-    }
-
-    if (r.IsKeyPressed(r.KEY_A)) {
-        currentSong.volume -= Math.abs(time);
-    }
-    if (r.IsKeyPressed(r.KEY_D)) {
-        currentSong.volume += Math.abs(time);
-    }
-};
-
-const handleSecondSong = (musics, world, nextSong, time, songB) => {
-    if (r.IsKeyPressed(r.KEY_O)) {
-        changeSongB(world, -1, songB, musics, nextSong);
-    }
-    if (r.IsKeyPressed(r.KEY_P)) {
-        changeSongB(world, 1, songB, musics, nextSong);
+    if (r.IsKeyPressed(controller.next)) {
+        changeSong(world, 1, song, musics, songIndex);
     }
 
-    if (r.IsKeyPressed(r.KEY_J)) {
-        nextSong.volume -= Math.abs(time);
+    if (r.IsKeyPressed(controller.volumeUp)) {
+        songIndex.volume -= Math.abs(time);
     }
-    if (r.IsKeyPressed(r.KEY_L)) {
-        nextSong.volume += Math.abs(time);
+    if (r.IsKeyPressed(controller.volumeDown)) {
+        songIndex.volume += Math.abs(time);
     }
 };
 
@@ -140,12 +115,29 @@ const jumpToNextPosition = (song, direction) => {
 };
 
 const update = (world) => {
-    const { screen, musics, song1, song2, currentSong, nextSong } = world;
+    const { screen, musics, leftSong, rightSong, currentSong, nextSong } =
+        world;
 
     const time = r.GetFrameTime();
 
-    handleFirstSong(musics, world, currentSong, time, song1);
-    handleSecondSong(musics, world, nextSong, time, song2);
+    handleSong(
+        changeSongA,
+        musics,
+        world,
+        currentSong,
+        config.leftSongControllers,
+        time,
+        leftSong,
+    );
+    handleSong(
+        changeSongB,
+        musics,
+        world,
+        nextSong,
+        config.rightSongControllers,
+        time,
+        rightSong,
+    );
 
     if (r.IsKeyDown(r.KEY_LEFT)) {
         world.crossFader -= time;
@@ -163,16 +155,16 @@ const update = (world) => {
     }
 
     if (r.IsKeyPressed(r.KEY_C)) {
-        jumpToNextPosition(song1, 10);
+        jumpToNextPosition(leftSong, 10);
     }
     if (r.IsKeyPressed(r.KEY_Z)) {
-        jumpToNextPosition(song1, -10);
+        jumpToNextPosition(leftSong, -10);
     }
     if (r.IsKeyPressed(r.KEY_B)) {
-        jumpToNextPosition(song2, -10);
+        jumpToNextPosition(rightSong, -10);
     }
     if (r.IsKeyPressed(r.KEY_M)) {
-        jumpToNextPosition(song2, 10);
+        jumpToNextPosition(rightSong, 10);
     }
 
     world.time += 1 / screen.fps;
@@ -188,20 +180,20 @@ const update = (world) => {
     const finalVolumeA = currentSong.volume * (1 - world.crossFader);
     const finalVolumeB = nextSong.volume * world.crossFader;
 
-    r.UpdateMusicStream(song1);
-    r.UpdateMusicStream(song2);
+    r.UpdateMusicStream(leftSong);
+    r.UpdateMusicStream(rightSong);
 
-    r.SetMusicVolume(song1, finalVolumeA);
-    r.SetMusicVolume(song2, finalVolumeB);
+    r.SetMusicVolume(leftSong, finalVolumeA);
+    r.SetMusicVolume(rightSong, finalVolumeB);
 
     if (r.IsKeyPressed(r.KEY_SPACE)) {
         world.isPaused = !world.isPaused;
         if (world.isPaused) {
-            r.PauseMusicStream(song1);
-            r.PauseMusicStream(song2);
+            r.PauseMusicStream(leftSong);
+            r.PauseMusicStream(rightSong);
         } else {
-            r.ResumeMusicStream(song1);
-            r.ResumeMusicStream(song2);
+            r.ResumeMusicStream(leftSong);
+            r.ResumeMusicStream(rightSong);
         }
     }
 };
@@ -212,14 +204,14 @@ const draw = (world) => {
     r.BeginDrawing();
     r.ClearBackground(r.BLACK);
 
-    spreadParticles(world.particles);
+    drawParticles(world.particles);
 
     drawVisualizer(100, 400, 15, 0, world.isPaused);
     drawVisualizer(100, 1000, 15, 2, world.isPaused);
     drawCrossfader(world.crossFader);
 
     r.DrawText(
-        `${musics.at(world.current).name} x ${musics.at(world.next).name}`,
+        `${musics.at(world.leftSongIndex).name} x ${musics.at(world.rightSongIndex).name}`,
         300,
         500,
         36,
@@ -235,7 +227,9 @@ const draw = (world) => {
     );
 
     r.DrawText(
-        `Song A: ${Math.round(r.GetMusicTimePlayed(world.song1))} / ${Math.round(r.GetMusicTimeLength(world.song1))} sec `,
+        `Song A: ${Math.round(
+            r.GetMusicTimePlayed(world.leftSong),
+        )} / ${Math.round(r.GetMusicTimeLength(world.leftSong))} sec `,
         1000,
         375,
         24,
@@ -254,7 +248,7 @@ const draw = (world) => {
     r.DrawRectangle(1000, 725, 180, 12, r.DARKGRAY);
     r.DrawRectangle(1000, 725, 180 * nextSong.volume, 12, r.PINK);
     r.DrawText(
-        `Song B: ${Math.round(r.GetMusicTimePlayed(world.song2))} / ${Math.round(r.GetMusicTimeLength(world.song2))}  sec `,
+        `Song B: ${Math.round(r.GetMusicTimePlayed(world.rightSong))} / ${Math.round(r.GetMusicTimeLength(world.rightSong))}  sec `,
 
         1000,
         775,
@@ -266,10 +260,12 @@ const draw = (world) => {
 
     r.EndDrawing();
 };
-const teardown = () => {
+const teardown = (world) => {
     r.CloseWindow();
-    r.StopMusicStream(song);
-    r.UnloadMusicStream(song);
+    r.StopMusicStream(world.leftSong);
+    r.UnloadMusicStream(world.leftSong);
+    r.StopMusicStream(world.rightSong);
+    r.UnloadMusicStream(world.rightSong);
 };
 
 module.exports = {
