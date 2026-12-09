@@ -33,7 +33,7 @@ const drawVisualizer = function (
     }
 };
 
-const keys = () => {
+const drawInstructions = () => {
     r.DrawText(
         "Instructions\n\n[Left Arrow] : Fade Second Song\n[Right Arrow] : Fade First Song\n[SPACE] : Pause\n\nFirst Song\n[Q] : Previous\n[W] : Next\n[A] : Decrease\n[D] : Increase\n[Z] : Move -10 sec\n[C] : Move +10 sec\n\nSecond Song\n[O] : Previous\n[P] : Next\n[J] : Decrease\n[L] : Increase\n[M] : Move +10 sec\n[B] : Move -10 sec",
         1350,
@@ -76,17 +76,17 @@ const drawCrossfader = (crossfader) => {
     );
 };
 
-const createParticles = () => {
+const createParticles = (numberOfParticles) => {
     const colors = [r.PINK, r.PURPLE, r.SKYBLUE, r.YELLOW, r.ORANGE, r.LIME];
     const particles = [];
 
-    for (let i = 0; i < 1000; i++) {
+    for (let i = 0; i < numberOfParticles; i++) {
         particles.push({
             x: Math.random() * 1800,
             y: Math.random() * 1400,
             radius: r.GetRandomValue(1, 2),
             color: colors[r.GetRandomValue(0, colors.length - 1)],
-            velocity: 0.5,
+            velocity: 0.2,
         });
     }
 
@@ -99,10 +99,54 @@ const drawParticles = (particles) => {
     });
 };
 
+const drawLeftTrackStats = (track) => {
+    r.DrawText(
+        "Volume A: " + Math.round(track.volume * 100) + "%",
+        1000,
+        350,
+        18,
+        r.SKYBLUE,
+    );
+
+    r.DrawText(
+        `Song A: ${Math.round(
+            r.GetMusicTimePlayed(track.music),
+        )} / ${Math.round(r.GetMusicTimeLength(track.music))} sec `,
+        1000,
+        375,
+        24,
+        r.SKYBLUE,
+    );
+    r.DrawRectangle(1000, 325, 180, 12, r.DARKGRAY);
+    r.DrawRectangle(1000, 325, 180 * track.volume, 12, r.SKYBLUE);
+};
+
+const drawRightTrackStats = (track) => {
+    r.DrawText(
+        "Volume B: " + Math.round(track.volume * 100) + "%",
+        1000,
+        750,
+        18,
+        r.PINK,
+    );
+    r.DrawRectangle(1000, 725, 180, 12, r.DARKGRAY);
+    r.DrawRectangle(1000, 725, 180 * track.volume, 12, r.PINK);
+    r.DrawText(
+        `Song B: ${Math.round(r.GetMusicTimePlayed(track.music))} / ${Math.round(r.GetMusicTimeLength(track.music))}  sec `,
+
+        1000,
+        775,
+        24,
+        r.PINK,
+    );
+};
+
 module.exports = {
     drawVisualizer,
-    keys,
+    drawInstructions,
     drawCrossfader,
     createParticles,
     drawParticles,
+    drawLeftTrackStats,
+    drawRightTrackStats,
 };
