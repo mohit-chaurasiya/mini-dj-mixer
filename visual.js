@@ -2,10 +2,7 @@ const r = require("raylib");
 let time = 0;
 
 const drawVisualizer = function (
-    startX,
-    baseY,
-    barCount,
-    animationOffset,
+    { startX, baseY, barCount, animationOffset },
     isPaused,
 ) {
     const barWidth = 45;
@@ -82,8 +79,8 @@ const createParticles = (numberOfParticles) => {
 
     for (let i = 0; i < numberOfParticles; i++) {
         particles.push({
-            x: Math.random() * 1800,
-            y: Math.random() * 1400,
+            x: Math.random() * r.GetScreenWidth(),
+            y: Math.random() * r.GetScreenHeight(),
             radius: r.GetRandomValue(1, 2),
             color: colors[r.GetRandomValue(0, colors.length - 1)],
             velocity: 0.2,
@@ -99,46 +96,51 @@ const drawParticles = (particles) => {
     });
 };
 
-const drawLeftTrackStats = (track) => {
+const drawTrackStats = (trackData, track) => {
+    const { playTime, volume, placeholder, progressBar } = trackData;
+
     r.DrawText(
-        "Volume A: " + Math.round(track.volume * 100) + "%",
-        1000,
-        350,
-        18,
-        r.SKYBLUE,
+        "Volume : " + Math.round(track.volume * 100) + "%",
+        volume.x,
+        volume.y,
+        volume.font,
+        volume.color,
     );
 
     r.DrawText(
-        `Song A: ${Math.round(
+        `Time: ${Math.round(
             r.GetMusicTimePlayed(track.music),
         )} / ${Math.round(r.GetMusicTimeLength(track.music))} sec `,
-        1000,
-        375,
-        24,
-        r.SKYBLUE,
+        playTime.x,
+        playTime.y,
+        playTime.font,
+        playTime.color,
     );
-    r.DrawRectangle(1000, 325, 180, 12, r.DARKGRAY);
-    r.DrawRectangle(1000, 325, 180 * track.volume, 12, r.SKYBLUE);
+    r.DrawRectangleRec(placeholder.dim, r.DARKGRAY);
+    r.DrawRectangle(
+        progressBar.x,
+        progressBar.y,
+        progressBar.width * track.volume,
+        progressBar.height,
+        progressBar.color,
+    );
 };
 
-const drawRightTrackStats = (track) => {
+const drawMusicsName = (musics, leftTrack, rightTrack) => {
     r.DrawText(
-        "Volume B: " + Math.round(track.volume * 100) + "%",
-        1000,
-        750,
-        18,
-        r.PINK,
+        `${musics.at(leftTrack.index).name} x ${musics.at(rightTrack.index).name}`,
+        300,
+        500,
+        36,
+        r.WHITE,
     );
-    r.DrawRectangle(1000, 725, 180, 12, r.DARKGRAY);
-    r.DrawRectangle(1000, 725, 180 * track.volume, 12, r.PINK);
-    r.DrawText(
-        `Song B: ${Math.round(r.GetMusicTimePlayed(track.music))} / ${Math.round(r.GetMusicTimeLength(track.music))}  sec `,
+};
 
-        1000,
-        775,
-        24,
-        r.PINK,
-    );
+const moveParticles = (particles) => {
+    particles.forEach((particle) => {
+        particle.x += particle.velocity;
+        particle.y += particle.velocity;
+    });
 };
 
 module.exports = {
@@ -147,6 +149,7 @@ module.exports = {
     drawCrossfader,
     createParticles,
     drawParticles,
-    drawLeftTrackStats,
-    drawRightTrackStats,
+    drawTrackStats,
+    drawMusicsName,
+    moveParticles,
 };

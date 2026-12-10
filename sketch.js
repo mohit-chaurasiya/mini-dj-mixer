@@ -1,16 +1,7 @@
 const r = require("raylib");
 const config = require("./config");
-const music = require("./musicController");
-
-const {
-    createParticles,
-    drawParticles,
-    drawVisualizer,
-    drawInstructions,
-    drawCrossfader,
-    drawLeftTrackStats,
-    drawRightTrackStats,
-} = require("./visual");
+const track = require("./trackController");
+const visual = require("./visual");
 
 const running = () => {
     return !r.WindowShouldClose();
@@ -31,12 +22,24 @@ const setup = () => {
     const leftMusicIndex = 0;
     const rightMusicIndex = 1;
 
-    const particles = createParticles(1000);
+    const particles = visual.createParticles(1000);
 
     initializeWindow(screen);
 
     const leftMusic = r.LoadMusicStream(musics.at(leftMusicIndex).path);
     const rightMusic = r.LoadMusicStream(musics.at(rightMusicIndex).path);
+
+    const leftTrack = {
+        music: leftMusic,
+        index: 0,
+        volume: 0.5,
+    };
+
+    const rightTrack = {
+        music: rightMusic,
+        index: 1,
+        volume: 0.5,
+    };
 
     r.PlayMusicStream(leftMusic);
     r.PlayMusicStream(rightMusic);
@@ -46,107 +49,80 @@ const setup = () => {
         time: 0,
         screen,
         crossFader: 0.5,
-        leftTrack: {
-            music: leftMusic,
-            index: 0,
-            volume: 0.5,
-        },
-        rightTrack: {
-            music: rightMusic,
-            index: 1,
-            volume: 0.5,
-        },
-
+        leftTrack,
+        rightTrack,
         isPaused: false,
         particles,
     };
 };
-
 const clamp = (volume) => Math.max(0, Math.min(1, volume));
+
+const updateCrossFader = (crossFader, time, direction) => {
+    return crossFader + time * direction;
+};
 
 const update = (world) => {
     const { screen, leftTrack, rightTrack, crossFader } = world;
     const time = r.GetFrameTime();
+    world.time += 1 / screen.fps;
 
-    music.update(leftTrack, rightTrack, time, crossFader);
+    track.update(leftTrack, rightTrack, time, crossFader);
+
+    if (r.IsKeyPressed(r.KEY_SPACE)) {
+        world.isPaused = !world.isPaused;
+    }
 
     if (r.IsKeyDown(r.KEY_LEFT)) {
-        world.crossFader -= time;
+        world.crossFader = updateCrossFader(world.crossFader, time, -1);
     }
 
     if (r.IsKeyDown(r.KEY_RIGHT)) {
-        world.crossFader += time;
+        world.crossFader = updateCrossFader(world.crossFader, time, 1);
     }
 
     if (!world.isPaused) {
-        world.particles.forEach((particle) => {
-            particle.x += particle.velocity;
-            particle.y += particle.velocity;
-        });
+        visual.moveParticles(world.particles);
     }
 
-    world.time += 1 / screen.fps;
-
-    if (Math.floor(world.time) % 5 === 0 && !world.isPaused) {
-        world.particles = createParticles(1000);
+    if (Math.floor(world.time) % 3 === 0 && !world.isPaused) {
+        world.particles = visual.createParticles(1000);
     }
 
     leftTrack.volume = clamp(leftTrack.volume);
     rightTrack.volume = clamp(rightTrack.volume);
     world.crossFader = clamp(world.crossFader);
 
-    const leftTrackVolume = leftTrack.volume * (1 - world.crossFader);
-    const rightTrackVolume = rightTrack.volume * world.crossFader;
-
-    r.UpdateMusicStream(leftTrack.music);
-    r.UpdateMusicStream(rightTrack.music);
-
-    r.SetMusicVolume(leftTrack.music, leftTrackVolume);
-    r.SetMusicVolume(rightTrack.music, rightTrackVolume);
-
-    if (r.IsKeyPressed(r.KEY_SPACE)) {
-        world.isPaused = !world.isPaused;
-        if (world.isPaused) {
-            r.PauseMusicStream(leftTrack.music);
-            r.PauseMusicStream(rightTrack.music);
-        } else {
-            r.ResumeMusicStream(leftTrack.music);
-            r.ResumeMusicStream(rightTrack.music);
-        }
-    }
+    track.initializeMusic(leftTrack, rightTrack, world.crossFader);
+    track.toogleMusicPlayback(world.isPaused, leftTrack, rightTrack);
 };
 
 const draw = (world) => {
-    const { leftTrack, rightTrack, musics } = world;
+    const { leftTrack, rightTrack, musics, particles } = world;
 
     r.BeginDrawing();
     r.ClearBackground(r.BLACK);
 
-    drawParticles(world.particles);
-    drawVisualizer(100, 400, 15, 0, world.isPaused);
-    drawVisualizer(100, 1000, 15, 2, world.isPaused);
-    drawLeftTrackStats(leftTrack);
-    drawRightTrackStats(rightTrack);
-    drawCrossfader(world.crossFader);
+    visual.drawParticles(particles);
+    visual.drawVisualizer(config.leftTrack.bar, world.isPaused);
+    visual.drawVisualizer(config.rightTrack.bar, world.isPaused);
 
-    r.DrawText(
-        `${musics.at(leftTrack.index).name} x ${musics.at(rightTrack.index).name}`,
-        300,
-        500,
-        36,
-        r.WHITE,
-    );
+    visual.drawTrackStats(config.leftTrack, leftTrack);
+    visual.drawTrackStats(config.rightTrack, rightTrack);
 
-    drawInstructions();
+    visual.drawCrossfader(world.crossFader);
+    visual.drawMusicsName(musics, leftTrack, rightTrack);
+
+    visual.drawInstructions();
 
     r.EndDrawing();
 };
-const teardown = (world) => {
-    const { leftTrack, rightTrack } = world;
 
+const teardown = ({ leftTrack, rightTrack }) => {
     r.CloseWindow();
+
     r.StopMusicStream(leftTrack.music);
     r.UnloadMusicStream(leftTrack.music);
+
     r.StopMusicStream(rightTrack.music);
     r.UnloadMusicStream(rightTrack.music);
 };
